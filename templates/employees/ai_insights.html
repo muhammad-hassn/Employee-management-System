@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-2">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-0 text-slate-800">
+                <i class="bi bi-lightning-charge-fill text-info me-2"></i>AI Analytics & Insights
+            </h2>
+            <p class="text-muted mb-0 small">Empowering organizational decisions through predictive algorithms and heuristic diagnostics.</p>
+        </div>
+        <span class="badge bg-info text-dark px-3 py-2 border rounded-pill fw-semibold">
+            <i class="bi bi-shield-check me-1"></i> Heuristic AI Active
+        </span>
+    </div>
+
+    <!-- Analytics Key Metrics Card Row -->
+    <div class="row g-3 mb-4">
+        <!-- Metric 1: Workforce Size -->
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm d-flex flex-row align-items-center justify-content-between card-hover border-start border-3 border-primary">
+                <div>
+                    <h6 class="text-muted small uppercase mb-1">Workforce Size</h6>
+                    <h3 class="fw-bold mb-0">{{ total_employees }}</h3>
+                    <span class="text-muted small">Active Employees</span>
+                </div>
+                <div class="bg-primary bg-opacity-10 text-primary rounded p-3">
+                    <i class="bi bi-people fs-4"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Metric 2: Overall Attendance -->
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm d-flex flex-row align-items-center justify-content-between card-hover border-start border-3 border-success">
+                <div>
+                    <h6 class="text-muted small uppercase mb-1">Attendance Rate</h6>
+                    <h3 class="fw-bold mb-0">{{ overall_attendance_rate }}%</h3>
+                    <span class="text-muted small">Historical Average</span>
+                </div>
+                <div class="bg-success bg-opacity-10 text-success rounded p-3">
+                    <i class="bi bi-calendar-check fs-4"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Metric 3: Trend Forecast -->
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm d-flex flex-row align-items-center justify-content-between card-hover border-start border-3 border-info">
+                <div>
+                    <h6 class="text-muted small uppercase mb-1">Tomorrow's Forecast</h6>
+                    <h3 class="fw-bold mb-0">{{ forecast_next_rate }}%</h3>
+                    <span class="{% if trend_direction == 'Increasing' %}text-success{% elif trend_direction == 'Decreasing' %}text-danger{% else %}text-muted{% endif %} small fw-semibold">
+                        <i class="bi {% if trend_direction == 'Increasing' %}bi-graph-up-arrow{% elif trend_direction == 'Decreasing' %}bi-graph-down-arrow{% else %}bi-arrow-right-short{% endif %} me-1"></i>
+                        {{ trend_direction }} Trend
+                    </span>
+                </div>
+                <div class="bg-info bg-opacity-10 text-info rounded p-3">
+                    <i class="bi bi-cpu fs-4"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Metric 4: Burnout Risk Alerts -->
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm d-flex flex-row align-items-center justify-content-between card-hover border-start border-3 border-warning">
+                <div>
+                    <h6 class="text-muted small uppercase mb-1">Burnout Warnings</h6>
+                    <h3 class="fw-bold mb-0">{{ burnout_alerts|length }}</h3>
+                    <span class="text-danger small fw-medium">Requires Review</span>
+                </div>
+                <div class="bg-warning bg-opacity-10 text-warning rounded p-3">
+                    <i class="bi bi-exclamation-triangle fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2" id="insightsTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active px-4 py-2" id="dashboard-tab" data-bs-toggle="pill" data-bs-target="#dashboard" type="button" role="tab"><i class="bi bi-speedometer2 me-1"></i> Overview Dashboard</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4 py-2" id="burnout-tab" data-bs-toggle="pill" data-bs-target="#burnout" type="button" role="tab"><i class="bi bi-heart-pulse me-1"></i> Burnout & Fatigue</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4 py-2" id="predictive-tab" data-bs-toggle="pill" data-bs-target="#predictive" type="button" role="tab"><i class="bi bi-clock-history me-1"></i> Absence Probabilities</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4 py-2" id="advise-tab" data-bs-toggle="pill" data-bs-target="#advise" type="button" role="tab"><i class="bi bi-lightbulb me-1"></i> AI Advisory Actions</button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="insightsTabContent">
+        
+        <!-- Tab 1: Overview Dashboard -->
+        <div class="tab-pane fade show active" id="dashboard" role="tabpanel">
+            <div class="row g-4">
+                <!-- Chart: Department Distribution -->
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold mb-3"><i class="bi bi-pie-chart text-primary me-2"></i>Department Staffing Size</h5>
+                            <canvas id="deptChart" style="max-height: 300px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chart: Weekday Slump -->
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold mb-3"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Average Attendance by Weekday</h5>
+                            <canvas id="weekdayChart" style="max-height: 300px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Linear Regression Explainer Card -->
+                <div class="col-md-12">
+                    <div class="card shadow-sm bg-light">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded p-3 fs-3">
+                                    <i class="bi bi-calculator"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold mb-1">Mathematical Forecasting Model</h6>
+                                    <p class="text-muted small mb-0">Our AI uses a 1D Ordinary Least Squares Linear Regression algorithm: <code>y = {{ trend_slope }}x + c</code> fitted to workforce daily records. The forecast predicts a next-day workforce availability of <strong>{{ forecast_next_rate }}%</strong> with a calculated trend slope of <strong>{{ trend_slope }}</strong> per day.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab 2: Burnout Fatigue Warnings -->
+        <div class="tab-pane fade" id="burnout" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-shield-exclamation text-warning me-2"></i>Workplace Burnout & Fatigue Risk Indicators</h5>
+                    <p class="text-muted small mb-4">Risk values are dynamically flagged if employees record shifts exceeding 10 hours, work consecutive days without rest, or exceed standard weekly output norms.</p>
+                    
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr class="text-muted small uppercase">
+                                    <th>Employee</th>
+                                    <th>Department</th>
+                                    <th>Identified Symptoms</th>
+                                    <th class="text-center">Risk Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in burnout_alerts %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ alert.employee.user.get_full_name|default:alert.employee.user.username }}</div>
+                                        <div class="text-muted small">ID: {{ alert.employee.employee_id }} | {{ alert.employee.position }}</div>
+                                    </td>
+                                    <td>{{ alert.employee.department }}</td>
+                                    <td><span class="text-slate-700 fw-medium">{{ alert.reasons }}</span></td>
+                                    <td class="text-center">
+                                        <span class="badge {% if alert.risk_level == 'High' %}bg-danger{% else %}bg-warning{% endif %} bg-opacity-10 {% if alert.risk_level == 'High' %}text-danger{% else %}text-warning{% endif %} border px-3 py-2 rounded-pill">
+                                            {{ alert.risk_level }} Risk
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="bi bi-shield-check fs-1 text-success mb-3 d-block"></i>
+                                        All employees have stable work patterns. No fatigue risks identified.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab 3: Absence Probability Predictions -->
+        <div class="tab-pane fade" id="predictive" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-calendar-x-fill text-primary me-2"></i>Next Month Absence Probability Forecast</h5>
+                    <p class="text-muted small mb-4">A Bayesian-inspired statistical analysis model calculating the likelihood of leave requests based on historical leave approval ratios, seasonal factors, and average monthly request frequencies.</p>
+                    
+                    <div class="row g-3">
+                        {% for item in absence_predictions %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="border rounded p-3 card-hover h-100 bg-white">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="fw-bold">{{ item.employee.user.get_full_name|default:item.employee.user.username }}</span>
+                                    <span class="badge {% if item.risk == 'High' %}bg-danger{% elif item.risk == 'Medium' %}bg-warning{% else %}bg-success{% endif %} bg-opacity-10 {% if item.risk == 'High' %}text-danger{% elif item.risk == 'Medium' %}text-warning{% else %}text-success{% endif %} border px-2 py-1 rounded-pill small">
+                                        {{ item.risk }} Risk
+                                    </span>
+                                </div>
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                        <span>Probability Score</span>
+                                        <span>{{ item.probability }}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar {% if item.probability > 40 %}bg-danger{% elif item.probability > 15 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ item.probability }}%;"></div>
+                                    </div>
+                                </div>
+                                <span class="text-muted small block">Department: {{ item.employee.department }}</span>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12 py-5 text-center text-muted">
+                            <i class="bi bi-bar-chart fs-1 mb-3 d-block text-muted opacity-50"></i>
+                            Not enough historical data to generate predictions.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab 4: AI Recommendations & Actions -->
+        <div class="tab-pane fade" id="advise" role="tabpanel">
+            <h5 class="fw-bold mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i>AI Actionable Recommendations</h5>
+            <p class="text-muted small mb-4">Rule-based recommendations derived from real-time trends to assist managers in balancing department sizes, fatigue levels, and resource planning.</p>
+            
+            <div class="row g-3">
+                {% for recommendation in ai_recommendations %}
+                <div class="col-md-6">
+                    <div class="card p-4 shadow-sm border-start border-4 border-{% if recommendation.severity == 'Danger' %}danger{% elif recommendation.severity == 'Warning' %}warning{% else %}info{% endif %} h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-{% if recommendation.severity == 'Danger' %}danger{% elif recommendation.severity == 'Warning' %}warning{% else %}info{% endif %} bg-opacity-10 text-{% if recommendation.severity == 'Danger' %}danger{% elif recommendation.severity == 'Warning' %}warning{% else %}info{% endif %} px-3 py-1 rounded-pill fw-semibold text-uppercase small">
+                                {{ recommendation.category }}
+                            </span>
+                        </div>
+                        <h5 class="fw-bold text-dark mt-2 mb-2">{{ recommendation.title }}</h5>
+                        <p class="text-muted small mb-0">{{ recommendation.description }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Chart JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // 1. Department Count Chart
+        const deptCtx = document.getElementById('deptChart');
+        new Chart(deptCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ dept_labels|safe }},
+                datasets: [{
+                    label: 'Employees Count',
+                    data: {{ dept_counts|safe }},
+                    backgroundColor: [
+                        'rgba(79, 70, 229, 0.65)',
+                        'rgba(14, 165, 233, 0.65)',
+                        'rgba(234, 179, 8, 0.65)',
+                        'rgba(244, 63, 94, 0.65)',
+                        'rgba(168, 85, 247, 0.65)'
+                    ],
+                    borderColor: [
+                        'rgba(79, 70, 229, 1)',
+                        'rgba(14, 165, 233, 1)',
+                        'rgba(234, 179, 8, 1)',
+                        'rgba(244, 63, 94, 1)',
+                        'rgba(168, 85, 247, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // 2. Weekday Slump Chart
+        const weekdayCtx = document.getElementById('weekdayChart');
+        new Chart(weekdayCtx, {
+            type: 'bar',
+            data: {
+                labels: [{% for key, val in weekday_rates.items %}"{{ key }}",{% endfor %}],
+                datasets: [{
+                    label: 'Attendance Rate (%)',
+                    data: [{% for key, val in weekday_rates.items %}{{ val }},{% endfor %}],
+                    backgroundColor: 'rgba(79, 70, 229, 0.6)',
+                    borderColor: 'rgba(79, 70, 229, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

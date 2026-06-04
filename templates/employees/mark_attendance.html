@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-2">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2 text-info"></i>Mark Employee Attendance</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label class="form-label small fw-medium">Select Employee</label>
+                            <select name="employee_id" class="form-select select2" required>
+                                <option value="" disabled selected>Choose an employee...</option>
+                                {% for employee in employees %}
+                                    <option value="{{ employee.id }}">{{ employee.user.get_full_name|default:employee.user.username }} ({{ employee.employee_id }}) - {{ employee.department }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label small fw-medium">Action</label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check flex-fill p-3 border rounded">
+                                    <input class="form-check-input ms-0 me-2" type="radio" name="action" id="actionIn" value="check_in" checked>
+                                    <label class="form-check-label fw-semibold" for="actionIn">
+                                        <i class="bi bi-box-arrow-in-left text-success me-1"></i> Check In
+                                    </label>
+                                </div>
+                                <div class="form-check flex-fill p-3 border rounded">
+                                    <input class="form-check-input ms-0 me-2" type="radio" name="action" id="actionOut" value="check_out">
+                                    <label class="form-check-label fw-semibold" for="actionOut">
+                                        <i class="bi bi-box-arrow-right text-danger me-1"></i> Check Out
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'view_attendance' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> View Records
+                            </a>
+                            <button type="submit" class="btn btn-primary-custom px-4">
+                                <i class="bi bi-check-circle"></i> Submit Record
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

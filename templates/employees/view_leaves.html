@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-0 text-slate-800"><i class="bi bi-file-earmark-spreadsheet text-primary me-2"></i>Leave Applications</h2>
+            <p class="text-muted mb-0 small">Review, approve, or reject employee leave requests and calculate salary deductions.</p>
+        </div>
+    </div>
+
+    <!-- Search & Filter Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label small fw-medium text-muted">Search Employee</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="q" class="form-control" placeholder="Search by employee name, username or ID..." value="{{ query }}">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-medium text-muted">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
+                        <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+                    </select>
+                </div>
+                <div class="col-md-1 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary-custom w-100 py-2"><i class="bi bi-funnel"></i></button>
+                    {% if query or status_filter %}
+                        <a href="{% url 'view_leaves' %}" class="btn btn-outline-secondary py-2"><i class="bi bi-arrow-counterclockwise"></i></a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Leaves Table/Grid -->
+    <div class="row g-3">
+        {% for leave in leaves %}
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100 border-start border-4 {% if leave.status == 'Approved' %}border-success{% elif leave.status == 'Rejected' %}border-danger{% else %}border-warning{% endif %}">
+                <div class="card-body p-4 d-flex flex-column">
+                    <!-- Top section -->
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-flex align-items-center">
+                            {% if leave.employee.profile_picture %}
+                                <img src="{{ leave.employee.profile_picture.url }}" class="rounded-circle me-3" style="width: 45px; height: 45px; object-fit: cover;">
+                            {% else %}
+                                <div class="rounded-circle bg-secondary bg-opacity-10 text-secondary me-3 d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                                    <i class="bi bi-person fs-4"></i>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <h6 class="fw-bold mb-0">{{ leave.employee.user.get_full_name|default:leave.employee.user.username }}</h6>
+                                <span class="text-muted small">ID: {{ leave.employee.employee_id }} | {{ leave.employee.position }}</span>
+                            </div>
+                        </div>
+                        <span class="badge {% if leave.status == 'Approved' %}bg-success{% elif leave.status == 'Rejected' %}bg-danger{% else %}bg-warning{% endif %} bg-opacity-10 {% if leave.status == 'Approved' %}text-success{% elif leave.status == 'Rejected' %}text-danger{% else %}text-warning{% endif %} px-3 py-2 border rounded-pill">
+                            {{ leave.status }}
+                        </span>
+                    </div>
+
+                    <!-- Dates & Reason -->
+                    <div class="bg-light rounded p-3 mb-3 small flex-grow-1">
+                        <div class="row mb-2">
+                            <div class="col-6">
+                                <span class="text-muted d-block small">START DATE</span>
+                                <span class="fw-semibold text-dark"><i class="bi bi-calendar-range text-primary me-1"></i>{{ leave.start_date|date:"Y-m-d" }}</span>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted d-block small">END DATE</span>
+                                <span class="fw-semibold text-dark"><i class="bi bi-calendar-range text-primary me-1"></i>{{ leave.end_date|date:"Y-m-d" }}</span>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <span class="text-muted d-block small">REASON</span>
+                            <p class="mb-0 text-slate-700 italic">"{{ leave.reason }}"</p>
+                        </div>
+                        {% if leave.salary_deduction > 0 %}
+                        <div class="mt-2 pt-2 border-top d-flex justify-content-between">
+                            <span class="text-muted">SALARY DEDUCTION:</span>
+                            <span class="fw-bold text-danger"><i class="bi bi-currency-rupee"></i>{{ leave.salary_deduction }}</span>
+                        </div>
+                        {% endif %}
+                        {% if leave.admin_response %}
+                        <div class="mt-2 pt-2 border-top">
+                            <span class="text-muted d-block small">ADMIN RESPONSE</span>
+                            <span class="text-dark">{{ leave.admin_response }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="d-flex gap-2 justify-content-between mt-auto">
+                        <div>
+                            {% if leave.attachment %}
+                                <a href="{{ leave.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-paperclip"></i> Attachment
+                                </a>
+                            {% endif %}
+                            {% if leave.status != 'Pending' %}
+                                <a href="{% url 'download_response' leave.id %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-file-pdf"></i> PDF
+                                </a>
+                            {% endif %}
+                        </div>
+                        
+                        {% if leave.status == 'Pending' %}
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ leave.id }}">
+                                <i class="bi bi-x-circle"></i> Reject
+                            </button>
+                            <a href="{% url 'approve_leave' leave.id %}" class="btn btn-sm btn-success" onclick="return confirm('Approve leave for {{ leave.employee.user.username }}?');">
+                                <i class="bi bi-check-circle"></i> Approve
+                            </a>
+                        </div>
+
+                        <!-- Reject Modal -->
+                        <div class="modal fade" id="rejectModal{{ leave.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-danger text-white">
+                                        <h5 class="modal-title fw-bold">Reject Leave Application</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form method="post" action="{% url 'reject_leave' leave.id %}">
+                                        {% csrf_token %}
+                                        <div class="modal-body">
+                                            <p class="small text-muted">Please provide a reason or comments for rejecting this request.</p>
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Admin Comments</label>
+                                                <textarea name="admin_response" class="form-control" rows="3" placeholder="Enter rejection reason..." required></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-danger">Confirm Rejection</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 py-5 text-center text-muted">
+            <i class="bi bi-file-earmark-x fs-1 mb-3 d-block text-muted opacity-50"></i>
+            No leave requests matching filters.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
